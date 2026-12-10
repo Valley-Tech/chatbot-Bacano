@@ -20,7 +20,7 @@ export default {
   numerosOficiales: config.NOTIFY_NUMBERS,
 
   // Cuentas para transferencia. ⚠️ completar con las del restaurante (variable CUENTAS_BANCARIAS o aquí).
-  cuentasBancarias: process.env.CUENTAS_BANCARIAS?.replace(/\\n/g, '\n') || '🏦 Cuentas bancarias:\n\n*Nequi:* ⚠️ pendiente\n*Bancolombia:* ⚠️ pendiente',
+  cuentasBancarias: process.env.CUENTAS_BANCARIAS?.replace(/\\n/g, '\n') || '🏦 Cuentas bancarias:\n\n*Nequi:* 3013173825\n🔑*Llave-BreB:* 0089473488',
 
   // Ubicación. ⚠️ confirmar dirección; las coordenadas van en Railway (UBICACION_LAT y UBICACION_LNG):
   // Google Maps → clic derecho sobre el local → clic en los números (se copian "lat, lng").
