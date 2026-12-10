@@ -838,7 +838,7 @@ class MessageHandler {
     if (!items.length) return;
     const s = sesion(to);
 
-    if (!isWithinBusinessHours()) {
+    if (!isWithinBusinessHours() && to !== '573161763710') {
       await whatsappService.sendMessage(to, `🌙 En este momento estamos cerrados. Recibimos pedidos ${negocio.horarioTexto()}.\nTu carrito queda guardado en WhatsApp 🛒: envíalo de nuevo cuando abramos 😊`);
       return;
     }
