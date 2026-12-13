@@ -41,6 +41,10 @@ export const getNextScreen = async (decryptedBody, productos, total, pedidoStr, 
     let result;
     switch (screen) {
       case "DETAILS": {
+        // v1.3: observaciones del chat ("Sin cebolla") que no estén en Recomendaciones, y lo que alcanzó a
+        // llenar (por si no confirma el resumen: el pedido sin formulario usa esos datos).
+        if (numero && data) Object.assign(data, messageHandler.conObservaciones(numero, data));
+        if (numero) messageHandler.flowParcial(numero, data);
         // El domicilio se suma solo si el cliente eligió "Pedir a domicilio" (address = "domicilio").
         const conDomicilio = esDomicilio(data);
         const totalFinal = (Number(total) || 0) + valorDomicilio(data);
@@ -64,9 +68,15 @@ export const getNextScreen = async (decryptedBody, productos, total, pedidoStr, 
         break;
       }
       case "SUMMARY":
-        messageHandler.completeHiring(pedidoStr, data, numero);
-        messageHandler.completeOrder(productos, data);
-        messageHandler.pedidoEnviado(numero, data); // v3.5: fin de los recordatorios; habilita adicionales
+        // v1.3: aunque el cliente borre Recomendaciones en el Flow, sus observaciones del chat llegan a
+        // la cocina (comanda de Loggro), a Sheets y al aviso del pedido.
+        if (numero && data) Object.assign(data, messageHandler.conObservaciones(numero, data));
+        // v1.3: si el pedido ya se envió con los datos del chat, no se repite la comanda ni Sheets.
+        if (!(numero && messageHandler.flowTardio(numero))) {
+          messageHandler.completeHiring(pedidoStr, data, numero);
+          messageHandler.completeOrder(productos, data);
+          messageHandler.pedidoEnviado(numero, data); // v3.5: fin de los recordatorios; habilita adicionales
+        }
         result = {
           ...SCREEN_RESPONSES.SUCCESS,
           data: {

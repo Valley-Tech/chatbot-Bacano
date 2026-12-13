@@ -321,13 +321,16 @@ function textoCuerpo(tarjetas, texto) {
   return `${intro}\n\n${pasos}`;
 }
 
-export async function enviarTarjetas(to, tarjetas, texto = '') {
+const sospechosos = new Map(); // id → hasta cuándo
+
+export async function enviarTarjetas(to, tarjetas, texto = '', { cuerpo = null } = {}) {
   if (!tarjetas.length) return false;
   if (!config.CATALOG_ID) {
     console.error('[platos] CATALOG_ID vacío: no se pueden enviar tarjetas de productos.');
     return false;
   }
-  const body = textoCuerpo(tarjetas, texto);
+  const body = cuerpo ?? textoCuerpo(tarjetas, texto);
+  const haySospechoso = tarjetas.some((t) => (sospechosos.get(String(t.id)) ?? 0) > Date.now());
   try {
     if (tarjetas.length === 1) {
       await enviar(to, {
@@ -339,7 +342,7 @@ export async function enviarTarjetas(to, tarjetas, texto = '') {
       return true;
     }
     // El carrusel exige entre 2 y 10 tarjetas ("must contain a minimum of 2 and maximum of 10 cards").
-    if (tarjetas.length >= 2 && tarjetas.length <= MAX_CARRUSEL && config.TARJETAS_CARRUSEL) {
+    if (tarjetas.length >= 2 && tarjetas.length <= MAX_CARRUSEL && config.TARJETAS_CARRUSEL && !haySospechoso) {
       await enviar(to, {
         type: 'carousel',
         body: { text: body },
@@ -348,10 +351,14 @@ export async function enviarTarjetas(to, tarjetas, texto = '') {
       return true;
     }
   } catch (error) {
-    // Modo espejo: si Meta rechaza el carrusel (WhatsApp viejo, producto sin imagen…), se manda la lista.
+    // Modo espejo: si Meta rechaza el carrusel (producto sin foto, agotado o que ya no está en el catálogo), se
+    // manda la lista. v1.3: la lista no repite "Encontré N opciones" (puede ocultar el producto que no se ve)
+    // y esos productos van en lista por 6 h para no volver a fallar.
     console.warn('[platos] no se pudo enviar la tarjeta/carrusel; se envía la lista de productos:', error.response?.data?.error?.message ?? error.message);
+    for (const t of tarjetas) sospechosos.set(String(t.id), Date.now() + 6 * 3600 * 1000);
+    return enviarLista(to, tarjetas, cuerpoNeutro(body));
   }
-  return enviarLista(to, tarjetas, body);
+  return enviarLista(to, tarjetas, haySospechoso ? cuerpoNeutro(body) : body);
 }
 
 /** Platos que el cliente pidió pero aún no tienen foto en el catálogo (no se pueden mostrar en tarjeta). */
@@ -361,6 +368,9 @@ export function textoSinFoto(sinFoto) {
 }
 
 /** Lista de productos con carrito (más de 10 platos, o respaldo del carrusel). */
+// v1.3: "Encontré N opciones" no se repite en la lista (la lista oculta los productos que no se ven en el catálogo).
+const cuerpoNeutro = (body) => String(body).replace(/^Encontr[ée] \d+ opciones para ti/, 'Mira las opciones para ti');
+
 async function enviarLista(to, tarjetas, body) {
   const secciones = new Map();
   for (const t of tarjetas.slice(0, MAX_LISTA)) {

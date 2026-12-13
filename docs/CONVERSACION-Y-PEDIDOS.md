@@ -59,3 +59,12 @@ Los recordatorios viven en la memoria del bot: si Railway reinicia el servicio, 
 - **Flow precargado** (`FLOW_PRECARGA`, apagado por defecto): ver `docs/FLOW-PEDIDO-PRECARGADO.md`.
 - **Textos más cortos**: sin "(Si es a domicilio se suman $3.000)" (solo "+ $3.000 del domicilio" si el cliente ya dijo que es a domicilio); la carta dice "Elige y agrega al carrito 🛒"; tarjetas: "Encontré N opciones para ti 👇 / Toca *Ver*, elige y agrega al carrito 🛒"; bienvenida sin "Escribe *ayuda*…".
 - **Búsqueda avanzada** con los nombres de Loggro: sinónimos (taquitos, quesa, ramen, doritos locos, chelada, gaseosa → Coca-Cola, raspao…), y la sección de la carta ya no mete platos de otra familia ("tacos" no trae burritos ni dorilocos; "salchipapa" no trae hamburguesas; "jugo" no trae frappés).
+
+## 6. v1.3 · Pedido por escrito más rápido (como BlackStationBot v3.11–v3.14)
+- **Pedido escrito sin carrito:** "me regalas 3 tacos de birria y una michelada, pago en efectivo, para el barrio La Granja" entra directo al pedido con los precios de `data/catalogo.js`. Los paquetes se arman solos: "3 tacos de birria" = Tacos de Birria x3; "4 tacos" = x3 + x1. Si no dice cuál ("unos tacos"), salen las opciones.
+- **Orden del pedido:** ¿domicilio o recoger? (sin precios) → ¿alguna observación? (solo *Sin observaciones ✅*) → resumen con el total.
+- **Observaciones** ("sin cebolla", "la salsa aparte") en cualquier momento: van precargadas en Recomendaciones y siempre llegan a Loggro, Sheets y el aviso.
+- **Plato repetido:** "¿Es la misma o quieres otra más?".
+- **Confirmación por texto:** "confirmo", "así está bien", "envíalo", "hagan el pedido"… envían el pedido sin el formulario; lo que falte (entrega, pago, nombre) se pide en el chat. "Espera" / "ya te confirmo" lo dejan pendiente.
+- **Sin formulario:** en el último recordatorio, con los datos completos, "Enviar así" o envío automático a los `RECORDATORIO_PEDIDO_MIN` minutos (`PEDIDO_SIN_FLOW=true`). La comanda dice 💬 PEDIDO POR CHAT. Si después llena el Flow, no se repite.
+- **Lista de cartas una vez por turno:** "Pedir" otra vez → "¿Qué más quieres agregar?" o "¿Qué se te antoja?" (botones *Bebidas y postres* y *Seguir con mi pedido* / *Ver la carta*). "Agregar más" ya no reenvía la lista.

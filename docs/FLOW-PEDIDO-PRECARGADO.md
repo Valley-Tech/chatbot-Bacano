@@ -7,7 +7,7 @@ Con `FLOW_PRECARGA=true` el bot abre el Flow de pedido con lo que el cliente ya 
 "flow_action": "navigate",
 "flow_action_payload": {
   "screen": "DETAILS",
-  "data": { "init_values": { "name": "Ana", "phone": "3001234567", "address": "domicilio", "pago": "Efectivo", "recomendacion": "Dirección: Calle 10 # 5-20" } }
+  "data": { "init_values": { "name": "Ana", "phone": "3001234567", "address": "domicilio", "pago": "Efectivo", "recomendacion": "Sin cebolla · Dirección: Calle 10 # 5-20" } }
 }
 ```
 
@@ -19,7 +19,7 @@ Solo van los datos conocidos. Las claves son los `name` de los campos del Flow d
 | `phone` | TextInput | el celular del cliente sin el 57 |
 | `address` | RadioButtonsGroup | id `domicilio` o `restaurante` |
 | `pago` | Dropdown / RadioButtons | id `Efectivo` o `Transferencia` |
-| `recomendacion` | TextArea | `Dirección: …` (solo si escribió la dirección en el chat) |
+| `recomendacion` | TextArea | v1.3: las observaciones para la cocina ("Sin cebolla · Poca salsa") y `Dirección: …` si la escribió en el chat |
 
 ## Cambios en el Flow (Flow Builder de Meta)
 1. En la pantalla **DETAILS**, agrega en `"data"`:

@@ -83,6 +83,9 @@ export default {
   // Seguimiento del pedido sin terminar y adicionales (igual que BlackStation v3.5)
   RECORDATORIO_PEDIDO_MIN: Number(process.env.RECORDATORIO_PEDIDO_MIN) || 5, // cada cuántos minutos se recuerda
   RECORDATORIO_PEDIDO_MAX: Number(process.env.RECORDATORIO_PEDIDO_MAX ?? 2),  // cuántas veces como máximo (0 = nunca)
+  // v1.3: tras el último recordatorio, el pedido se envía con los datos del chat si el cliente no llena el
+  // formulario; "confirmo" por escrito también lo envía. false = siempre con el formulario.
+  PEDIDO_SIN_FLOW: !/^(0|false|no)$/i.test(process.env.PEDIDO_SIN_FLOW || 'true'),
   ADICIONAL_MINUTOS: Number(process.env.ADICIONAL_MINUTOS) || 60,           // ventana para sumar un adicional a un pedido enviado
   // Carrusel de productos (2 a 10 tarjetas). TARJETAS_CARRUSEL=false → lista de productos con carrito.
   TARJETAS_CARRUSEL: !/^(0|false|no)$/i.test(process.env.TARJETAS_CARRUSEL || 'true'),

@@ -100,8 +100,12 @@ export const quierePedirGenerico = (texto) => /\b(pedir|pedido|ordenar|orden|dom
 /** Cantidad pedida: "me regalas 3 salchipapas" → 3. */
 const NUMEROS = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
 export function cantidadPedida(texto) {
-  const t = normalizar(texto);
-  const d = t.match(/\b(\d{1,2})\b(?!\s*(porciones|porcion|oz|ml|cm|litros?|lt|gr|g|k|mil))/);
+  // v1.3: "habitación #13", "apto 302", "mesa 5", "para 4 personas" no son la cantidad (Roger: "pon la cantidad: 13").
+  const t = normalizar(texto)
+    .replace(/#\s*\d+\w*/g, ' ')
+    .replace(/\b(habitacion|hab|apto|apartamento|casa|mesa|piso|torre|bloque|local|calle|cll|cl|carrera|cra|kr|cr|diagonal|transversal|manzana|mz|lote|numero|num|no)\.?\s*\d+\w*/g, ' ')
+    .replace(/\bpara\s+\d{1,2}\b/g, ' ');
+  const d = t.match(/\b(\d{1,2})\b(?!\s*(porciones|porcion|oz|ml|cm|litros?|lt|l\b|gr|g|k|mil|personas?|carnes|sabores|piezas|presas|alitas))/);
   if (d) return Number(d[1]);
   const w = t.match(/\b(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/);
   return w ? NUMEROS[w[1]] : null;

@@ -157,6 +157,7 @@ export function resumenDatos(numero) {
   if (d.entrega === 'restaurante') partes.push('recoge en el restaurante');
   if (d.entrega === 'domicilio') partes.push(`es a domicilio${d.direccion ? ` (${d.direccion})` : ''}`);
   else if (d.direccion) partes.push(`dirección: ${d.direccion}`);
+  if (Array.isArray(d.observaciones) && d.observaciones.length) partes.push(`observaciones para la cocina: ${d.observaciones.join(' · ')}`);
   const s = obtenerSesion(numero);
   const estado = { confirmar: 'sin confirmar', datos: 'confirmado, falta llenar el formulario', enviado: 'ya enviado al restaurante' }[s?.pedido?.estado];
   if (s?.pedidoStr && estado) partes.push(`pedido: ${s.pedidoStr.replace(/\n/g, ', ')} (${estado}; subtotal $${Number(s.datosPedido?.monto || 0).toLocaleString('es-CO')})`);
@@ -178,7 +179,7 @@ export function historialParaIA(numero, textoActual = '') {
   const resumen = resumenDatos(numero);
   if (resumen) {
     history.unshift(
-      { role: 'user', text: `[Nota del sistema de ${negocio.nombre}, no es del cliente: datos que el cliente ya dio hoy → ${resumen}. No se los vuelvas a preguntar; si pregunta por su pedido o el pago, tenlos en cuenta.]` },
+      { role: 'user', text: `[Nota del sistema de ${negocio.nombre}, no es del cliente: datos que el cliente ya dio hoy → ${resumen}. No se los vuelvas a preguntar; si pregunta por su pedido o el pago, tenlos en cuenta. Nunca digas que el pedido quedó confirmado, enviado o en preparación: eso solo lo hace el sistema.]` },
       { role: 'model', text: 'Entendido.' },
     );
   }
