@@ -214,10 +214,8 @@ class MessageHandler {
     const lower = message.toLowerCase();
     return (
       lower.includes('pedir') ||
-      lower.includes('pedido') ||
-      lower.includes('orden') ||
-      lower.includes('comprar') ||
-      lower.includes('domicilio')
+      lower.includes('ordenar') ||
+      lower.includes('comprar')
     );
   }
 
