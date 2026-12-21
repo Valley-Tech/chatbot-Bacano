@@ -14,7 +14,7 @@ import { product_names, CATALOGOS, areaPorId, grupoPorId, precios, nombrePorId, 
 import config from '../config/env.js';
 import negocio from '../config/negocio.js';
 import { datosDe, recordar, olvidar, usarNombres } from './memoria.js';
-import { datosEnTexto, telefonoLocal, nombreLimpio, PAGOS, direccionEnTexto } from './datosCliente.js';
+import { datosEnTexto, telefonoLocal, nombreLimpio, PAGOS, direccionEnTexto, celularEnTexto } from './datosCliente.js';
 import { searchProducts } from './crmAdapter.js';
 import { observacionesEnTexto, sinObservaciones, productosEnTexto, resolverPedazo, esCompra, tieneConector, fraseEleccion, respuestaDuplicado, esConfirmacion, esperarConfirmacion } from './pedidoTexto.js';
 import { pideCarta, pideMenu, pideWeb, temaDelMenu } from './menuYCartas.js';
@@ -302,6 +302,12 @@ class MessageHandler {
         "flow_cta": "Pedido"
       },
     }
+    // v1.4: sin el Flow de pedido (USAR_FLOW_PEDIDO=false), los datos se piden por el chat y el pedido sale.
+    if (!config.USAR_FLOW_PEDIDO) {
+      const p = sesion(to).pedido;
+      if (this.pedidoPendiente(to) && p.estado === 'confirmar') p.estado = 'datos';
+      return this.completarSinFlow(to);
+    }
     if (!config.FLOW_ID_PEDIDO) return this.flowSinConfigurar(to);
     // v1.1: el Flow se abre con lo que el cliente ya dijo (nombre, teléfono, entrega, pago, dirección).
     if (config.FLOW_PRECARGA) {
@@ -321,8 +327,8 @@ class MessageHandler {
     const d = datosDe(to);
     const v = {};
     if (d.nombre) v.name = d.nombre;
-    const tel = telefonoLocal(to);
-    if (/^3\d{9}$/.test(tel)) v.phone = tel;
+    const tel = this.celularDe(to);
+    if (tel) v.phone = tel;
     if (d.entrega === 'domicilio' || d.entrega === 'restaurante') v.address = d.entrega;
     if (PAGOS.includes(d.pago)) v.pago = d.pago;
     // v1.3: las observaciones para la cocina ("Sin cebolla · Poca salsa") van en Recomendaciones,
@@ -506,6 +512,7 @@ class MessageHandler {
         return this.completarSinFlow(to);
       case 'sf_form':
         if (!this.pedidoPendiente(to)) return whatsappService.sendMessage(to, SIN_PEDIDO);
+        if (!config.USAR_FLOW_PEDIDO) return this.completarSinFlow(to); // v1.4: no hay formulario
         await this.menuPedido(to);
         if (autoEnvios.has(to)) this.programarEnvioAuto(to); // le damos otro rato para llenarlo
         return;
@@ -1118,6 +1125,9 @@ class MessageHandler {
       await whatsappService.sendMessage(to, 'No encontré un pedido pendiente 🤔. Arma tu carrito 🛒 y envíalo, por favor.');
       return;
     }
+    // v1.4: sin el Flow, "Confirmar pedido ✅" es igual a escribir "confirmo": se piden por el chat los
+    // datos que falten y el pedido sale a la cocina.
+    if (!config.USAR_FLOW_PEDIDO) return this.confirmarPorTexto(to, '');
     s.pedido.estado = 'datos';
     await this.menuPedido(to);
     this.programarRecordatorio(to);
@@ -1220,7 +1230,7 @@ class MessageHandler {
     } else if (p.estado === 'confirmar') {
       const texto = `${automatico ? '⏰ ' : ''}Tu pedido sigue esperando 🛒\n\n${this.textoResumenPedido(to)}\n\n¿Lo confirmamos?${cierre}`;
       await whatsappService.sendInteractiveButtons(to, texto.slice(0, 1024), BOTONES_CONFIRMAR);
-    } else if (config.PEDIDO_SIN_FLOW && (ultimo || p.pidiendo)) {
+    } else if (!config.USAR_FLOW_PEDIDO || (config.PEDIDO_SIN_FLOW && (ultimo || p.pidiendo))) {
       // v3.10: último recordatorio (o ya le estábamos pidiendo un dato): sin el formulario.
       await this.recordarSinFlow(to, { automatico, cierre });
     } else {
@@ -1297,6 +1307,11 @@ class MessageHandler {
     if (pendiente && p?.estado === 'datos' && p.pidiendo === 'nombre') {
       const nombre = this.nombreEnTexto(t);
       if (nombre) { recordar(from, { nombre }); await this.completarSinFlow(from); return { atendido: true }; }
+    }
+    // v1.4: cliente con @usuario (sin número visible): "3001234567", "+57 300 123 4567".
+    if (pendiente && p?.estado === 'datos' && p.pidiendo === 'celular') {
+      const cel = celularEnTexto(t);
+      if (cel) { recordar(from, { celular: cel }); await this.completarSinFlow(from); return { atendido: true }; }
     }
     if (pendiente && p?.estado === 'datos' && p.pidiendo === 'direccion' && !/[¿?]/.test(t) && !esCancelar(t)) {
       // Dirección reconocida ("Calle 5 # 3-20 barrio Centro") o, si no es un plato, el texto tal cual ("frente al parque").
@@ -1533,7 +1548,7 @@ class MessageHandler {
     const entrega = esDomicilio(parcial) ? 'domicilio' : (parcial.address || parcial.paradonde) ? 'restaurante' : d.entrega;
     const data = {
       name: String(parcial.name || d.nombre || '').trim(),
-      phone: String(parcial.phone || telefonoLocal(to)).trim(),
+      phone: String(parcial.phone || this.celularDe(to)).trim(), // v1.4: nunca el BSUID de un @usuario
       address: ['domicilio', 'restaurante'].includes(entrega) ? entrega : '',
       paradonde: ['domicilio', 'restaurante'].includes(entrega) ? entrega : '',
       pago: PAGOS.includes(parcial.pago) ? parcial.pago : PAGOS.includes(d.pago) ? d.pago : '',
@@ -1544,10 +1559,24 @@ class MessageHandler {
     return this.conObservaciones(to, data);
   }
 
-  /** Lo que falta para enviar el pedido sin el formulario: 'entrega' | 'pago' | 'nombre'. */
+  /**
+   * Lo que falta para enviar el pedido sin el formulario: 'entrega' | 'direccion' | 'pago' | 'nombre' | 'celular'.
+   * v1.4: a domicilio se pide la dirección (sin el Flow no hay otra forma de saberla) y, si el cliente
+   * escribe con @usuario (sin número visible), el celular.
+   */
   faltanSinFlow(to) {
     const d = this.datosSinFlow(to);
-    return [!d.address && 'entrega', !d.pago && 'pago', !d.name && 'nombre'].filter(Boolean);
+    return [!d.address && 'entrega', esDomicilio(d) && !d.direccion && 'direccion', !d.pago && 'pago', !d.name && 'nombre', !d.phone && 'celular'].filter(Boolean);
+  }
+
+  /** v1.4: celular del cliente: el que escribió en el chat o su número de WhatsApp ('' si escribe con @usuario / BSUID). */
+  celularDe(to) {
+    const d = datosDe(to);
+    if (d.celular) return d.celular;
+    const raw = String(to ?? '');
+    const tel = telefonoLocal(raw);
+    if (/[a-z.]/i.test(raw) || tel.length < 10 || tel.length > 15) return '';
+    return tel;
   }
 
   /** Pregunta un dato por el chat (botones de entrega o pago; el nombre se escribe). */
@@ -1556,6 +1585,8 @@ class MessageHandler {
     if (p) p.pidiendo = dato;
     if (dato === 'entrega') return whatsappService.sendInteractiveButtons(to, `${intro}¿Tu pedido es para *domicilio* o para *recoger* en el restaurante?`.slice(0, 1024), BOTONES_ENTREGA.slice(0, 2));
     if (dato === 'pago') return whatsappService.sendInteractiveButtons(to, `${intro}¿Cómo vas a pagar? 💳`.slice(0, 1024), BOTONES_PAGO);
+    if (dato === 'direccion') return whatsappService.sendMessage(to, `${intro}¿A qué *dirección* te lo llevamos? 📍 (con barrio o punto de referencia)`);
+    if (dato === 'celular') return whatsappService.sendMessage(to, `${intro}¿A qué *número de celular* te podemos llamar para la entrega? 📱`);
     return whatsappService.sendMessage(to, `${intro}¿A nombre de quién va el pedido? ✍️`);
   }
 
@@ -1565,9 +1596,12 @@ class MessageHandler {
     const falta = this.faltanSinFlow(to)[0];
     const ante = `${automatico ? '⏰ ' : ''}Tu pedido sigue esperando 🛒\n\n`;
     if (falta) {
-      await this.pedirDatoSinFlow(to, falta, { intro: `${ante}Si prefieres no llenar el formulario, respóndeme aquí y envío tu pedido 😊\n\n` });
+      const intro = config.USAR_FLOW_PEDIDO ? `${ante}Si prefieres no llenar el formulario, respóndeme aquí y envío tu pedido 😊\n\n` : ante;
+      await this.pedirDatoSinFlow(to, falta, { intro });
       return;
     }
+    // v1.4: sin el Flow, con los datos completos el pedido sale ya.
+    if (!config.USAR_FLOW_PEDIDO) { await this.enviarPedidoSinFlow(to); return; }
     if (!automatico && !p?.pidiendo) return;
     const min = config.RECORDATORIO_PEDIDO_MIN;
     await whatsappService.sendInteractiveButtons(to, `${automatico ? '⏰ ' : ''}Aún no has llenado el formulario 📝. Tenemos estos datos:\n\n${this.textoDatosSinFlow(to)}\n\nSi en *${min} minutos* no llenas el formulario, enviamos tu pedido así a la cocina 👨‍🍳 (o toca *Enviar así* ahora).${cierre}`.slice(0, 1024), BOTONES_SIN_FLOW);
@@ -1675,7 +1709,7 @@ class MessageHandler {
     if (observaciones.length) this.anotarObservaciones(to, observaciones);
     recordar(to, { obsListas: true }); // confirmar = no hay más observaciones
     this.cancelarEnvioAuto(to);
-    if (!config.PEDIDO_SIN_FLOW) {
+    if (!config.PEDIDO_SIN_FLOW && config.USAR_FLOW_PEDIDO) {
       // Sin el envío por chat: como el botón "Confirmar pedido" (se abre el formulario).
       if (p.estado === 'confirmar' && p.paso !== 'confirmar') return this.pedirConfirmacion(to);
       return p.estado === 'confirmar' ? this.confirmarPedido(to) : this.menuPedido(to);
@@ -1684,7 +1718,7 @@ class MessageHandler {
     p.porTexto = true;
     const faltan = this.faltanSinFlow(to);
     if (faltan.length) {
-      const NOMBRES = { entrega: 'si es a domicilio o para recoger', direccion: 'la dirección', pago: 'cómo vas a pagar', nombre: 'tu nombre' };
+      const NOMBRES = { entrega: 'si es a domicilio o para recoger', direccion: 'la dirección', pago: 'cómo vas a pagar', nombre: 'tu nombre', celular: 'tu número de celular' };
       const lista = faltan.map((f) => NOMBRES[f]);
       const texto = lista.length > 1 ? `${lista.slice(0, -1).join(', ')} y ${lista.at(-1)}` : lista[0];
       await this.pedirDatoSinFlow(to, faltan[0], { intro: `¡Perfecto! 👌 Para enviar tu pedido a la cocina solo me falta saber ${texto}.\n\n` });

@@ -75,6 +75,21 @@ export function datosEnTexto(texto) {
   return r;
 }
 
+/**
+ * v1.4: celular escrito por el cliente: "3001234567", "300 123 4567", "+57 300-123-4567" → "3001234567".
+ * Otros países: 8 a 15 dígitos con "+" ("+1 305 555 0101" → "13055550101"). '' si no hay un número así.
+ */
+export function celularEnTexto(texto) {
+  const t = String(texto ?? '');
+  const otroPais = t.match(/\+\s*(?!5\s*7)(\d[\d\s.-]{7,20}\d)/);
+  if (otroPais) { const d = otroPais[1].replace(/\D/g, ''); if (d.length >= 8 && d.length <= 15) return d; }
+  const co = t.match(/(?:\+?\s*57[\s.-]*)?\b(3\d{2})[\s.-]*(\d{3})[\s.-]*(\d{4})\b/);
+  if (co) return `${co[1]}${co[2]}${co[3]}`;
+  const intl = t.match(/\+\s*(\d[\d\s.-]{7,20}\d)/);
+  if (intl) { const d = intl[1].replace(/\D/g, ''); if (d.length >= 8 && d.length <= 15) return d; }
+  return '';
+}
+
 /** "57 300 123 4567" → "3001234567" (para el campo teléfono del Flow). */
 export const telefonoLocal = (wa) => {
   const d = String(wa ?? '').replace(/\D/g, '');
