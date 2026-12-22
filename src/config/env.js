@@ -104,4 +104,8 @@ export default {
   LOGGRO_TABLE_ID: process.env.LOGGRO_TABLE_ID,               // mesa "Domicilios/WhatsApp" en Loggro
   LOGGRO_LOCATION_STOCK: process.env.LOGGRO_LOCATION_STOCK,   // bodega; si está vacía se usa la del JSON (src/data/catalogo.js)
   LOGGRO_DOMICILIO_PRODUCT_ID: process.env.LOGGRO_DOMICILIO_PRODUCT_ID, // producto "Domicilio" en Loggro (opcional)
+  UBICACION_LAT: process.env.UBICACION_LAT,                       // latitud del restaurante (Google Maps)
+  UBICACION_LNG: process.env.UBICACION_LNG,                       // longitud del restaurante (Google Maps)
+  UBICACION_NOMBRE: process.env.UBICACION_NOMBRE,                 // nombre del restaurante (Google Maps)
+  UBICACION_DIRECCION: process.env.UBICACION_DIRECCION,           // dirección del restaurante (Google Maps)
 };

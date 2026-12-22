@@ -29,7 +29,7 @@ export default {
     latitude: numeroONull(process.env.UBICACION_LAT),
     longitude: numeroONull(process.env.UBICACION_LNG),
     name: process.env.UBICACION_NOMBRE || 'Bacano',
-    address: process.env.UBICACION_DIRECCION || '⚠️ Dirección pendiente',
+    address: process.env.UBICACION_DIRECCION || 'Plaza central, al lado de la Iglesia Santo Cristo.',
   },
 
   // Carta en PDF o imagen (URL pública, p. ej. en S3). Si está vacía, "carta" muestra las cartas del catálogo.
