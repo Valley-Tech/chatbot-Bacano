@@ -2,6 +2,7 @@ import axios from "axios";
 import config from '../../config/env.js';
 import { logAxiosError } from '../printDetailError.js';
 import { CRM_MODE, crmEnabled, canBotReply, recordSent, sendViaCrm } from '../crmAdapter.js';
+import { conEscribiendo } from '../escribiendo.js';
 import { reportarFalla } from '../reportarFallas.js';
 import { registrarSalida } from '../memoria.js';
 
@@ -30,7 +31,7 @@ export const downloadImageFromMeta = async (imageUrl) => {
     return response.data; // Buffer de la imagen
 };
 
-const sendToWhatsApp = async (data) => {
+const enviarAhora = async (data) => {
     const to = data.to;
 
     if (CRM_MODE === 'gateway' && crmEnabled) {
@@ -67,5 +68,11 @@ const sendToWhatsApp = async (data) => {
         throw error;
     }
 };
+
+/**
+ * v1.5: "escribiendo…" con una pausa según el largo de la respuesta (ver services/escribiendo.js).
+ * Los mensajes a un mismo cliente salen en fila; recordatorios, avisos y plantillas, sin pausa.
+ */
+const sendToWhatsApp = (data) => conEscribiendo(data, () => enviarAhora(data));
 
 export default sendToWhatsApp;

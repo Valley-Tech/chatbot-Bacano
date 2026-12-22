@@ -7,6 +7,7 @@ import { CRM_MODE, forwardWebhook, toMetaMessage } from '../services/crmAdapter.
 import { reportarFalla, entradaDe } from '../services/reportarFallas.js';
 import { sesion, numeroDeToken } from '../services/sesiones.js';
 import { anotar, recordar, textoEntrante } from '../services/memoria.js';
+import { inicioDeTurno } from '../services/escribiendo.js';
 import { nombreLimpio } from '../services/datosCliente.js';
 
 const privateKey = config.PRIVATE_KEY;
@@ -108,6 +109,8 @@ class WebhookController {
     }
     // Números del personal u otros a los que el bot no debe responder (NO_RESPONDER_A).
     if (config.NO_RESPONDER_A.includes(String(message?.from ?? '').replace(/\D/g, ''))) return;
+    // v1.5: el cliente ve "escribiendo…" mientras el bot prepara la respuesta.
+    inicioDeTurno(message?.from, message?.id, message?.type);
     try {
       const s = sesion(message.from);
       // v1.1: memoria del turno (lo que escribió o tocó el cliente, y su nombre de WhatsApp).

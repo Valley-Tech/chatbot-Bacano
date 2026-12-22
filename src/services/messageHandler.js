@@ -4,6 +4,7 @@ import geminiService, { AI_UNAVAILABLE } from './geminiService.js';
 import { enviarPedidoALoggro } from './loggroService.js';
 import { logAxiosError } from './printDetailError.js';
 import { reportarFalla } from './reportarFallas.js';
+import { marcarAusencia } from './escribiendo.js';
 import { esDomicilio, valorDomicilio, entregaTexto } from './datosFlow.js';
 import { downloadImageFromMeta } from './httpRequest/sendToWhatsApp.js';
 import { uploadToPublicStorage } from './awsS3Service.js';
@@ -144,6 +145,8 @@ class MessageHandler {
           await this.recibirComprobante(message);
         }
       } else {
+        // v1.5: fuera del horario la respuesta es el mensaje de ausencia: "escribiendo…" máx. 3 s.
+        marcarAusencia(from);
         // v1.2: fuera de horario también: "¿hay servicio?" con la hora real, y "menú" / "carta".
         if (message?.type === 'text') {
           const texto = String(message.text?.body ?? '').trim();
