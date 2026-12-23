@@ -282,7 +282,7 @@ class MessageHandler {
   async sendWelcomeMenu(to) {
     await whatsappService.sendInteractiveButtons(to, 'Elige una opción', [
       { type: 'reply', reply: { id: 'option_1', title: 'Pedir 🛒' } },
-      { type: 'reply', reply: { id: 'option_4', title: 'Ubicación 📍' } },
+      // { type: 'reply', reply: { id: 'option_4', title: 'Ubicación 📍' } },
       { type: 'reply', reply: { id: 'option_3', title: 'Preguntar 🤖' } },
     ]);
   }
